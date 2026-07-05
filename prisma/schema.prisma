@@ -1,0 +1,550 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["partialIndexes"]
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Conversation {
+  id              String    @id @default(uuid())
+  participantId   String    @unique
+  participantName String
+  participantRole String    @default("Paciente")
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  messages        Message[]
+}
+
+model Message {
+  id             String       @id @default(uuid())
+  senderId       String
+  senderName     String
+  recipientId    String
+  recipientName  String
+  content        String
+  read           Boolean      @default(false)
+  type           String       @default("text")
+  createdAt      DateTime     @default(now())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+}
+
+model RolSistema {
+  idRol       Int              @id @default(autoincrement()) @map("id_rol")
+  nombreRol   String           @unique @map("nombre_rol")
+  descripcion String?
+  usuarios    UsuarioSistema[]
+
+  @@map("roles")
+}
+
+model UsuarioSistema {
+  idUsuario     Int                     @id @default(autoincrement()) @map("id_usuario")
+  nombres       String
+  apellidos     String
+  dni           String                  @unique
+  correo        String                  @unique
+  telefono      String?
+  contrasena    String
+  idRol         Int                     @map("id_rol")
+  estado        UsuarioEstado           @default(activo)
+  fechaRegistro DateTime                @default(now()) @map("fecha_registro")
+  fotoPerfil    String?                 @map("foto_perfil")
+  archivos      ArchivoClinico[]
+  citas         CitaSistema[]
+  controles     ControlPrenatal[]
+  embarazos     Embarazo[]
+  entregas      SuplementacionEntrega[]
+  rol           RolSistema              @relation(fields: [idRol], references: [idRol])
+
+  @@index([dni], map: "idx_usuario_dni")
+  @@index([correo], map: "idx_usuario_correo")
+  @@map("usuarios")
+}
+
+model GestanteSistema {
+  idGestante      Int                          @id @default(autoincrement()) @map("id_gestante")
+  dni             String                       @unique
+  nombres         String
+  apellidos       String
+  fechaNacimiento DateTime                     @map("fecha_nacimiento") @db.Date
+  telefono        String?
+  caserio         String?
+  estado          GestanteEstado               @default(activa)
+  fechaRegistro   DateTime                     @default(now()) @map("fecha_registro")
+  antecedentes    AntecedenteMedico[]
+  archivos        ArchivoClinico[]
+  citas           CitaSistema[]
+  embarazos       Embarazo[]
+  riesgos         GestanteRiesgo[]
+  accesoMovil     MobileAppAccess?
+  notificaciones  NotificacionSistema[]
+  planes          PlanSuplemento[]
+  seguimientoSuplementos SuplementoSeguimiento?
+  seguimientoControlPrenatal ControlPrenatalSeguimiento?
+  programaciones  ProgramacionControlSistema[]
+  recordatorios   RecordatorioSistema[]
+  entregas        SuplementacionEntrega[]
+
+  @@index([dni], map: "idx_gestante_dni")
+  @@map("gestantes")
+}
+
+model MobileAppAccess {
+  idAcceso            Int                @id @default(autoincrement()) @map("id_acceso")
+  idGestante          Int                @unique @map("id_gestante")
+  activationCode      String             @map("activation_code")
+  activationExpiresAt DateTime           @map("activation_expires_at")
+  activationSentAt    DateTime?          @map("activation_sent_at")
+  appToken            String?            @unique @map("app_token")
+  activatedAt         DateTime?          @map("activated_at")
+  lastAccessAt        DateTime?          @map("last_access_at")
+  deviceId            String?            @map("device_id")
+  intentosFallidos    Int                @default(0) @map("intentos_fallidos")
+  bloqueadoHasta      DateTime?          @map("bloqueado_hasta")
+  estado              MobileAccessEstado @default(pendiente)
+  createdAt           DateTime           @default(now()) @map("created_at")
+  updatedAt           DateTime           @updatedAt @map("updated_at")
+  gestante            GestanteSistema    @relation(fields: [idGestante], references: [idGestante], onDelete: Cascade)
+
+  @@index([estado], map: "idx_mobile_access_estado")
+  @@map("mobile_app_access")
+}
+
+model OtpMovil {
+  idOtp    Int      @id @default(autoincrement()) @map("id_otp")
+  dni      String
+  codigo   String
+  tipo     OtpTipo
+  usado    Boolean  @default(false)
+  intentos Int      @default(0)
+  expiraEn DateTime @map("expira_en")
+  creadoEn DateTime @default(now()) @map("creado_en")
+
+  @@index([dni, tipo], map: "idx_otp_dni_tipo")
+  @@map("otp_movil")
+}
+
+model ProgramacionControlSistema {
+  idProgramacion         Int                       @id @default(autoincrement()) @map("id_programacion")
+  idGestante             Int                       @map("id_gestante")
+  tipoControl            String                    @map("tipo_control")
+  profesionalResponsable String                    @map("profesional_responsable")
+  fechaInicio            DateTime                  @map("fecha_inicio") @db.Date
+  hora                   DateTime                  @db.Time(0)
+  frecuencia             ProgramacionFrecuencia
+  cantidadControles      Int                       @map("cantidad_controles")
+  estado                 ProgramacionEstado        @default(activa)
+  fechaCreacion          DateTime                  @default(now()) @map("fecha_creacion")
+  citas                  ProgramacionCitaSistema[]
+  gestante               GestanteSistema           @relation(fields: [idGestante], references: [idGestante])
+
+  @@index([idGestante], map: "idx_programacion_gestante")
+  @@index([estado], map: "idx_programacion_estado")
+  @@map("programacion_controles")
+}
+
+model ProgramacionCitaSistema {
+  idProgramacionCita Int                        @id @default(autoincrement()) @map("id_programacion_cita")
+  idProgramacion     Int                        @map("id_programacion")
+  numeroControl      Int                        @map("numero_control")
+  fechaProgramada    DateTime                   @map("fecha_programada") @db.Date
+  horaProgramada     DateTime                   @map("hora_programada") @db.Time(0)
+  tipoControl        String                     @map("tipo_control")
+  profesional        String
+  estado             ProgramacionCitaEstado     @default(pendiente)
+  programacion       ProgramacionControlSistema @relation(fields: [idProgramacion], references: [idProgramacion], onDelete: Cascade)
+
+  @@unique([idProgramacion, numeroControl], map: "uq_programacion_numero_control")
+  @@index([fechaProgramada], map: "idx_programacion_cita_fecha")
+  @@map("programacion_citas")
+}
+
+model Embarazo {
+  idEmbarazo              Int               @id @default(autoincrement()) @map("id_embarazo")
+  idGestante              Int               @map("id_gestante")
+  fechaUltimaMenstruacion DateTime          @map("fecha_ultima_menstruacion") @db.Date
+  fechaProbableParto      DateTime?         @map("fecha_probable_parto") @db.Date
+  semanasGestacion        Int?              @map("semanas_gestacion")
+  numeroEmbarazo          Int               @default(1) @map("numero_embarazo")
+  estadoEmbarazo          EstadoEmbarazo    @default(en_curso) @map("estado_embarazo")
+  idUsuario               Int               @map("id_usuario")
+  fechaRegistro           DateTime          @default(now()) @map("fecha_registro")
+  archivos                ArchivoClinico[]
+  controles               ControlPrenatal[]
+  ecografias              Ecografia[]
+  gestante                GestanteSistema   @relation(fields: [idGestante], references: [idGestante])
+  usuario                 UsuarioSistema    @relation(fields: [idUsuario], references: [idUsuario])
+  examenes                ExamenPrenatal[]
+  riesgos                 GestanteRiesgo[]
+
+  @@map("embarazos")
+}
+
+model AntecedenteMedico {
+  idAntecedente       Int             @id @default(autoincrement()) @map("id_antecedente")
+  idGestante          Int             @map("id_gestante")
+  enfermedadesPrevias String?         @map("enfermedades_previas")
+  cirugias            String?
+  alergias            String?
+  observaciones       String?
+  gestante            GestanteSistema @relation(fields: [idGestante], references: [idGestante])
+
+  @@map("antecedentes_medicos")
+}
+
+model FactorRiesgoCatalogo {
+  idFactor     Int              @id @default(autoincrement()) @map("id_factor")
+  nombreFactor String           @unique @map("nombre_factor")
+  descripcion  String?
+  categoria    FactorCategoria  @default(obstetrico)
+  riesgos      GestanteRiesgo[]
+
+  @@map("factores_riesgo")
+}
+
+model GestanteRiesgo {
+  idRiesgo      Int                  @id @default(autoincrement()) @map("id_riesgo")
+  idGestante    Int                  @map("id_gestante")
+  idEmbarazo    Int                  @map("id_embarazo")
+  idFactor      Int                  @map("id_factor")
+  observacion   String?
+  fechaRegistro DateTime             @default(now()) @map("fecha_registro")
+  embarazo      Embarazo             @relation(fields: [idEmbarazo], references: [idEmbarazo])
+  factor        FactorRiesgoCatalogo @relation(fields: [idFactor], references: [idFactor])
+  gestante      GestanteSistema      @relation(fields: [idGestante], references: [idGestante])
+
+  @@unique([idGestante, idEmbarazo, idFactor], map: "uq_gestante_embarazo_factor")
+  @@map("gestante_riesgos")
+}
+
+model ControlPrenatal {
+  idControl        Int            @id @default(autoincrement()) @map("id_control")
+  idEmbarazo       Int            @map("id_embarazo")
+  fechaControl     DateTime       @map("fecha_control") @db.Date
+  semanasGestacion Int?           @map("semanas_gestacion")
+  peso             Decimal?       @db.Decimal(5, 2)
+  presionArterial  String?        @map("presion_arterial")
+  alturaUterina    Decimal?       @map("altura_uterina") @db.Decimal(4, 1)
+  latidosFetales   Int?           @map("latidos_fetales")
+  observaciones    String?
+  idUsuario        Int            @map("id_usuario")
+  embarazo         Embarazo       @relation(fields: [idEmbarazo], references: [idEmbarazo])
+  usuario          UsuarioSistema @relation(fields: [idUsuario], references: [idUsuario])
+
+  @@index([idEmbarazo], map: "idx_control_embarazo")
+  @@map("controles_prenatales")
+}
+
+model ServicioSistema {
+  idServicio     Int           @id @default(autoincrement()) @map("id_servicio")
+  nombreServicio String        @unique @map("nombre_servicio")
+  descripcion    String?
+  estado         String        @default("activo")
+  citas          CitaSistema[]
+
+  @@map("servicios")
+}
+
+model Contacto {
+  id                    Int      @id @default(autoincrement())
+  nombreEstablecimiento String   @map("nombre_establecimiento")
+  telefono              String
+  activo                Boolean  @unique(map: "uq_contacto_single_active", where: raw("(activo IS TRUE)")) @default(false)
+  updatedAt             DateTime @updatedAt @map("updated_at")
+
+  @@map("contacto")
+}
+
+model CitaSistema {
+  idCita        Int             @id @default(autoincrement()) @map("id_cita")
+  idGestante    Int             @map("id_gestante")
+  idServicio    Int             @map("id_servicio")
+  fechaCita     DateTime        @map("fecha_cita") @db.Date
+  horaCita      String          @map("hora_cita") @db.VarChar(30)
+  estadoCita    CitaEstado      @default(programada) @map("estado_cita")
+  fechaCancelacion DateTime?    @map("fecha_cancelacion")
+  origen        CitaOrigen      @default(sistema)
+  idUsuario     Int?            @map("id_usuario")
+  fechaRegistro DateTime        @default(now()) @map("fecha_registro")
+  asistencia    AsistenciaCita?
+  gestante      GestanteSistema @relation(fields: [idGestante], references: [idGestante])
+  servicio      ServicioSistema @relation(fields: [idServicio], references: [idServicio])
+  usuario       UsuarioSistema? @relation(fields: [idUsuario], references: [idUsuario])
+
+  @@index([fechaCita], map: "idx_cita_fecha")
+  @@index([estadoCita], map: "idx_cita_estado")
+  @@index([idServicio], map: "idx_cita_servicio")
+  @@map("citas")
+}
+
+model AsistenciaCita {
+  idAsistencia  Int         @id @default(autoincrement()) @map("id_asistencia")
+  idCita        Int         @unique @map("id_cita")
+  asistio       Boolean     @default(false)
+  fechaRegistro DateTime    @default(now()) @map("fecha_registro")
+  observacion   String?
+  cita          CitaSistema @relation(fields: [idCita], references: [idCita])
+
+  @@map("asistencia_citas")
+}
+
+model Suplemento {
+  idSuplemento Int              @id @default(autoincrement()) @map("id_suplemento")
+  nombre       String           @unique
+  descripcion  String?
+  planes       PlanSuplemento[]
+
+  @@map("suplementos")
+}
+
+model PlanSuplemento {
+  idPlan       Int                     @id @default(autoincrement()) @map("id_plan")
+  idGestante   Int                     @map("id_gestante")
+  idSuplemento Int                     @map("id_suplemento")
+  dosis        String
+  frecuencia   String
+  fechaInicio  DateTime                @map("fecha_inicio") @db.Date
+  fechaFin     DateTime?               @map("fecha_fin") @db.Date
+  gestante     GestanteSistema         @relation(fields: [idGestante], references: [idGestante])
+  suplemento   Suplemento              @relation(fields: [idSuplemento], references: [idSuplemento])
+  entregas     SuplementacionEntrega[]
+
+  @@map("plan_suplementos")
+}
+
+model SuplementoSeguimiento {
+  idSeguimiento      Int             @id @default(autoincrement()) @map("id_seguimiento")
+  idGestante         Int             @unique @map("id_gestante")
+  data               Json
+  fechaCreacion      DateTime        @default(now()) @map("fecha_creacion")
+  fechaActualizacion DateTime        @updatedAt @map("fecha_actualizacion")
+  gestante           GestanteSistema @relation(fields: [idGestante], references: [idGestante], onDelete: Cascade)
+
+  @@map("suplemento_seguimiento")
+}
+
+model ControlPrenatalSeguimiento {
+  idSeguimiento      Int             @id @default(autoincrement()) @map("id_seguimiento")
+  idGestante         Int             @unique @map("id_gestante")
+  data               Json
+  fechaCreacion      DateTime        @default(now()) @map("fecha_creacion")
+  fechaActualizacion DateTime        @updatedAt @map("fecha_actualizacion")
+  gestante           GestanteSistema @relation(fields: [idGestante], references: [idGestante], onDelete: Cascade)
+
+  @@map("control_prenatal_seguimiento")
+}
+
+model SuplementacionEntrega {
+  idEntrega          Int             @id @default(autoincrement()) @map("id_entrega")
+  idPlan             Int             @map("id_plan")
+  idGestante         Int             @map("id_gestante")
+  mesCorrespondiente String          @map("mes_correspondiente")
+  fechaEntrega       DateTime?       @map("fecha_entrega") @db.Date
+  recibio            Boolean         @default(false)
+  observacion        String?
+  idUsuario          Int?            @map("id_usuario")
+  gestante           GestanteSistema @relation(fields: [idGestante], references: [idGestante])
+  plan               PlanSuplemento  @relation(fields: [idPlan], references: [idPlan])
+  usuario            UsuarioSistema? @relation(fields: [idUsuario], references: [idUsuario])
+
+  @@unique([idPlan, mesCorrespondiente], map: "uq_entrega_plan_mes")
+  @@index([mesCorrespondiente], map: "idx_entrega_mes")
+  @@index([idGestante], map: "idx_entrega_gestante")
+  @@map("suplementacion_entrega")
+}
+
+model ExamenPrenatal {
+  idExamen      Int      @id @default(autoincrement()) @map("id_examen")
+  idEmbarazo    Int      @map("id_embarazo")
+  tipoExamen    String   @map("tipo_examen")
+  fechaExamen   DateTime @map("fecha_examen") @db.Date
+  resultado     String?
+  observaciones String?
+  embarazo      Embarazo @relation(fields: [idEmbarazo], references: [idEmbarazo])
+
+  @@index([idEmbarazo], map: "idx_examen_embarazo")
+  @@map("examenes_prenatales")
+}
+
+model Ecografia {
+  idEcografia      Int      @id @default(autoincrement()) @map("id_ecografia")
+  idEmbarazo       Int      @map("id_embarazo")
+  fechaEcografia   DateTime @map("fecha_ecografia") @db.Date
+  semanasGestacion Int?     @map("semanas_gestacion")
+  resultado        String?
+  observaciones    String?
+  embarazo         Embarazo @relation(fields: [idEmbarazo], references: [idEmbarazo])
+
+  @@index([idEmbarazo], map: "idx_ecografia_embarazo")
+  @@map("ecografias")
+}
+
+model ArchivoClinico {
+  idArchivo     Int                  @id @default(autoincrement()) @map("id_archivo")
+  idGestante    Int                  @map("id_gestante")
+  idEmbarazo    Int?                 @map("id_embarazo")
+  tipoDocumento TipoDocumentoClinico @map("tipo_documento")
+  nombreArchivo String               @map("nombre_archivo")
+  rutaArchivo   String               @map("ruta_archivo")
+  fechaSubida   DateTime             @default(now()) @map("fecha_subida")
+  idUsuario     Int?                 @map("id_usuario")
+  embarazo      Embarazo?            @relation(fields: [idEmbarazo], references: [idEmbarazo])
+  gestante      GestanteSistema      @relation(fields: [idGestante], references: [idGestante])
+  usuario       UsuarioSistema?      @relation(fields: [idUsuario], references: [idUsuario])
+
+  @@map("archivos_clinicos")
+}
+
+model NotificacionSistema {
+  idNotificacion Int                @id @default(autoincrement()) @map("id_notificacion")
+  idGestante     Int                @map("id_gestante")
+  titulo         String
+  mensaje        String
+  fechaEnvio     DateTime           @default(now()) @map("fecha_envio")
+  estado         NotificacionEstado @default(pendiente)
+  gestante       GestanteSistema    @relation(fields: [idGestante], references: [idGestante])
+
+  @@index([estado], map: "idx_notif_estado")
+  @@map("notificaciones")
+}
+
+model RecordatorioSistema {
+  idRecordatorio    Int                @id @default(autoincrement()) @map("id_recordatorio")
+  idGestante        Int                @map("id_gestante")
+  tipoRecordatorio  RecordatorioTipo   @map("tipo_recordatorio")
+  fechaRecordatorio DateTime           @map("fecha_recordatorio")
+  estado            RecordatorioEstado @default(pendiente)
+  gestante          GestanteSistema    @relation(fields: [idGestante], references: [idGestante])
+
+  @@index([fechaRecordatorio], map: "idx_record_fecha")
+  @@map("recordatorios")
+}
+
+model ArticuloSalud {
+  idArticulo       Int            @id @default(autoincrement()) @map("id_articulo")
+  titulo           String
+  contenido        String
+  semanaEmbarazo   Int?           @map("semana_embarazo")
+  fechaPublicacion DateTime       @default(now()) @map("fecha_publicacion")
+  estado           ArticuloEstado @default(borrador)
+
+  @@map("articulos_salud")
+}
+
+model AuditoriaSistema {
+  id          Int      @id @default(autoincrement())
+  modulo      String
+  accion      String
+  entidad     String
+  entidadId   String?
+  actorId     String?
+  actorNombre String?
+  actorRol    String?
+  detalle     String?
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt], map: "idx_auditoria_fecha")
+  @@map("auditoria_sistema")
+}
+
+enum UsuarioEstado {
+  activo
+  inactivo
+}
+
+enum GestanteEstado {
+  activa
+  inactiva
+}
+
+enum EstadoEmbarazo {
+  en_curso
+  culminado
+  aborto
+}
+
+enum CitaEstado {
+  programada
+  atendida
+  cancelada
+  reprogramada
+}
+
+enum CitaOrigen {
+  sistema
+  app_movil
+}
+
+enum FactorCategoria {
+  obstetrico
+  social
+  medico
+  otro
+}
+
+enum TipoDocumentoClinico {
+  ecografia
+  laboratorio
+  receta
+  informe
+  otro
+}
+
+enum NotificacionEstado {
+  enviada
+  pendiente
+  fallida
+  recibida
+}
+
+enum RecordatorioTipo {
+  control_prenatal
+  cita
+  suplemento
+  otro
+}
+
+enum RecordatorioEstado {
+  pendiente
+  enviado
+  cancelado
+}
+
+enum ArticuloEstado {
+  publicado
+  borrador
+}
+
+enum ProgramacionFrecuencia {
+  semanal
+  quincenal
+  mensual
+  otro
+}
+
+enum ProgramacionEstado {
+  activa
+  completada
+  cancelada
+}
+
+enum ProgramacionCitaEstado {
+  pendiente
+  confirmada
+  completada
+  cancelada
+}
+
+enum MobileAccessEstado {
+  pendiente
+  activo
+  revocado
+}
+
+enum OtpTipo {
+  activacion
+  login
+}

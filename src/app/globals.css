@@ -1,0 +1,193 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+	--background: #f3f7fc;
+	--background-accent: rgba(15, 108, 189, 0.10);
+	--text: #11233f;
+	--text-muted: #5a6b83;
+	--text-soft: #7b8ba1;
+	--card: rgba(255, 255, 255, 0.92);
+	--card-muted: #eef4fb;
+	--card-elevated: #ffffff;
+	--border: rgba(17, 35, 63, 0.10);
+	--primary: #0f6cbd;
+	--primary-strong: #0b5cab;
+	--primary-soft: rgba(15, 108, 189, 0.14);
+	--success-soft: rgba(15, 118, 110, 0.16);
+	--danger-soft: rgba(220, 38, 38, 0.14);
+	--warning-soft: rgba(217, 119, 6, 0.16);
+	--shadow-soft: 0 18px 45px rgba(15, 23, 42, 0.08);
+	--shadow-strong: 0 24px 70px rgba(15, 23, 42, 0.14);
+}
+
+html[data-theme='dark'] {
+	--background: #09111d;
+	--background-accent: rgba(56, 189, 248, 0.10);
+	--text: #e8f1ff;
+	--text-muted: #b0bfd4;
+	--text-soft: #8a9bb4;
+	--card: rgba(11, 23, 39, 0.92);
+	--card-muted: #0f1b2d;
+	--card-elevated: #132238;
+	--border: rgba(176, 191, 212, 0.16);
+	--primary: #5ab2ff;
+	--primary-strong: #86c7ff;
+	--primary-soft: rgba(90, 178, 255, 0.18);
+	--success-soft: rgba(20, 184, 166, 0.18);
+	--danger-soft: rgba(248, 113, 113, 0.18);
+	--warning-soft: rgba(251, 191, 36, 0.18);
+	--shadow-soft: 0 22px 50px rgba(2, 6, 23, 0.34);
+	--shadow-strong: 0 30px 80px rgba(2, 6, 23, 0.52);
+}
+
+@layer base {
+	html {
+		background-color: var(--background);
+		color: var(--text);
+	}
+
+	body {
+		min-height: 100vh;
+		background:
+			radial-gradient(circle at top right, var(--background-accent), transparent 28%),
+			linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0)),
+			var(--background);
+		color: var(--text);
+	}
+
+	body,
+	nav,
+	section,
+	article,
+	aside,
+	header,
+	footer,
+	div,
+	button,
+	input,
+	select,
+	textarea,
+	a {
+		transition-property: background-color, border-color, color, box-shadow, fill, stroke, opacity, transform;
+		transition-duration: 180ms;
+		transition-timing-function: ease;
+	}
+
+	input,
+	select,
+	textarea {
+		background-color: var(--card);
+		color: var(--text);
+		border-color: var(--border);
+	}
+
+	input::placeholder,
+	textarea::placeholder {
+		color: var(--text-soft);
+	}
+
+	::selection {
+		background-color: var(--primary-soft);
+		color: var(--text);
+	}
+}
+
+@layer components {
+	.bg-app {
+		background-color: var(--background);
+	}
+
+	.bg-surface {
+		background-color: var(--card);
+	}
+
+	.bg-surface-muted {
+		background-color: var(--card-muted);
+	}
+
+	.text-app {
+		color: var(--text);
+	}
+
+	.text-muted {
+		color: var(--text-muted);
+	}
+
+	.text-soft {
+		color: var(--text-soft);
+	}
+
+	.border-app {
+		border-color: var(--border);
+	}
+
+	.shadow-soft {
+		box-shadow: var(--shadow-soft);
+	}
+
+	.shadow-strong {
+		box-shadow: var(--shadow-strong);
+	}
+
+	.ring-app {
+		--tw-ring-color: color-mix(in srgb, var(--primary) 45%, transparent);
+	}
+}
+
+@layer utilities {
+	html[data-theme='dark'] .bg-white {
+		background-color: var(--card) !important;
+	}
+
+	html[data-theme='dark'] .bg-gray-50,
+	html[data-theme='dark'] .hover\:bg-gray-50:hover {
+		background-color: var(--card-muted) !important;
+	}
+
+	html[data-theme='dark'] .bg-gray-100,
+	html[data-theme='dark'] .hover\:bg-gray-100:hover {
+		background-color: var(--card-elevated) !important;
+	}
+
+	html[data-theme='dark'] .bg-gray-200,
+	html[data-theme='dark'] .hover\:bg-gray-200:hover {
+		background-color: rgba(176, 191, 212, 0.14) !important;
+	}
+
+	html[data-theme='dark'] .text-gray-900,
+	html[data-theme='dark'] .text-gray-800,
+	html[data-theme='dark'] .text-black {
+		color: var(--text) !important;
+	}
+
+	html[data-theme='dark'] .text-gray-700,
+	html[data-theme='dark'] .text-gray-600,
+	html[data-theme='dark'] .text-gray-500 {
+		color: var(--text-muted) !important;
+	}
+
+	html[data-theme='dark'] .border-gray-100,
+	html[data-theme='dark'] .border-gray-200,
+	html[data-theme='dark'] .border-gray-300 {
+		border-color: var(--border) !important;
+	}
+
+	html[data-theme='dark'] .shadow,
+	html[data-theme='dark'] .shadow-md,
+	html[data-theme='dark'] .shadow-lg,
+	html[data-theme='dark'] .shadow-xl {
+		box-shadow: var(--shadow-soft) !important;
+	}
+
+	html[data-theme='dark'] .divide-gray-200 > :not([hidden]) ~ :not([hidden]) {
+		border-color: var(--border) !important;
+	}
+
+	html[data-theme='dark'] .from-white,
+	html[data-theme='dark'] .to-white {
+		--tw-gradient-from: var(--card) var(--tw-gradient-from-position) !important;
+		--tw-gradient-to: rgb(11 23 39 / 0) var(--tw-gradient-to-position) !important;
+	}
+}
