@@ -3,6 +3,6 @@
   "/login/page": "app/login/page.js",
   "/api/auth/login/route": "app/api/auth/login/route.js",
   "/dashboard/page": "app/dashboard/page.js",
-  "/dashboard/notificaciones/page": "app/dashboard/notificaciones/page.js",
-  "/api/notificaciones/route": "app/api/notificaciones/route.js"
+  "/api/gestantes/route": "app/api/gestantes/route.js",
+  "/dashboard/gestantes/page": "app/dashboard/gestantes/page.js"
 }

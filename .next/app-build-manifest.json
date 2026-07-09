@@ -26,10 +26,10 @@
       "static/chunks/main-app.js",
       "static/chunks/app/dashboard/page.js"
     ],
-    "/dashboard/notificaciones/page": [
+    "/dashboard/gestantes/page": [
       "static/chunks/webpack.js",
       "static/chunks/main-app.js",
-      "static/chunks/app/dashboard/notificaciones/page.js"
+      "static/chunks/app/dashboard/gestantes/page.js"
     ]
   }
 }

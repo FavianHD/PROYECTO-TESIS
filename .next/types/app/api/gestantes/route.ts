@@ -1,8 +1,8 @@
-// File: C:\Users\favia\OneDrive\Documentos\VS\Pagina-Web\src\app\api\notificaciones\route.ts
-import * as entry from '../../../../../src/app/api/notificaciones/route.js'
+// File: C:\Users\favia\OneDrive\Documentos\VS\Pagina-Web\src\app\api\gestantes\route.ts
+import * as entry from '../../../../../src/app/api/gestantes/route.js'
 import type { NextRequest } from 'next/server.js'
 
-type TEntry = typeof import('../../../../../src/app/api/notificaciones/route.js')
+type TEntry = typeof import('../../../../../src/app/api/gestantes/route.js')
 
 // Check that the entry is a valid entry
 checkFields<Diff<{

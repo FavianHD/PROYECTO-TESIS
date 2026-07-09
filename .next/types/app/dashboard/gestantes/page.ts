@@ -1,8 +1,8 @@
-// File: C:\Users\favia\OneDrive\Documentos\VS\Pagina-Web\src\app\dashboard\notificaciones\page.tsx
-import * as entry from '../../../../../src/app/dashboard/notificaciones/page.js'
+// File: C:\Users\favia\OneDrive\Documentos\VS\Pagina-Web\src\app\dashboard\gestantes\page.tsx
+import * as entry from '../../../../../src/app/dashboard/gestantes/page.js'
 import type { ResolvingMetadata, ResolvingViewport } from 'next/dist/lib/metadata/types/metadata-interface.js'
 
-type TEntry = typeof import('../../../../../src/app/dashboard/notificaciones/page.js')
+type TEntry = typeof import('../../../../../src/app/dashboard/gestantes/page.js')
 
 // Check that the entry is a valid entry
 checkFields<Diff<{
