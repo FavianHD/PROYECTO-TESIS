@@ -226,7 +226,7 @@ export default function ArticulosPage() {
           <div className="text-center py-20 text-slate-400">
             <span className="text-5xl block mb-3">📭</span>
             <p className="text-lg font-medium">No hay artículos {filtro !== "todos" ? `(${filtro})` : ""}</p>
-            <p className="text-sm mt-1">Crea el primero con el botón "Nuevo artículo"</p>
+            <p className="text-sm mt-1">Crea el primero con el botón &quot;Nuevo artículo&quot;</p>
           </div>
         ) : (
           <div className="space-y-4">

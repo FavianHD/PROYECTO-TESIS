@@ -2,6 +2,9 @@
   "name": "pagina-web",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": "20.x"
+  },
   "scripts": {
     "dev": "next dev -H 0.0.0.0",
     "build": "prisma generate && next build",
@@ -23,7 +26,6 @@
     "jsonwebtoken": "^9.0.3",
     "next": "14.0.0",
     "pg": "^8.20.0",
-    "prisma": "^7.7.0",
     "react": "^18",
     "react-dom": "^18",
     "recharts": "^3.8.0",
@@ -40,6 +42,8 @@
     "eslint-config-next": "14.0.0",
     "postcss": "^8.0.0",
     "tailwindcss": "^3.3.0",
-    "typescript": "^5"
+    "typescript": "^5",
+    "prisma": "^7.7.0"
+    
   }
 }

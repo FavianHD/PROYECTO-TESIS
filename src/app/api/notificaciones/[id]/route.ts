@@ -13,7 +13,7 @@ function mapNotificacion(notificacion: {
   titulo: string;
   mensaje: string;
   fechaEnvio: Date;
-  estado: 'pendiente' | 'enviada' | 'fallida';
+  estado: 'pendiente' | 'enviada' | 'fallida' | 'recibida';
   gestante: {
     nombres: string;
     apellidos: string;
@@ -40,7 +40,7 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
 
     const body = await req.json();
     const estado = String(body?.estado || '').trim();
-    if (!['pendiente', 'enviada', 'fallida'].includes(estado)) {
+    if (!['pendiente', 'enviada', 'fallida', 'recibida'].includes(estado)) {
       return NextResponse.json({ error: 'Estado de notificación inválido' }, { status: 400 });
     }
 
@@ -55,7 +55,7 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
 
     const notificacion = await prisma.notificacionSistema.update({
       where: { idNotificacion },
-      data: { estado: estado as 'pendiente' | 'enviada' | 'fallida' },
+      data: { estado: estado as 'pendiente' | 'enviada' | 'fallida' | 'recibida' },
       include: {
         gestante: {
           select: {

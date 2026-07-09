@@ -13,7 +13,7 @@ function mapNotificacion(notificacion: {
   titulo: string;
   mensaje: string;
   fechaEnvio: Date;
-  estado: 'pendiente' | 'enviada' | 'fallida';
+  estado: 'pendiente' | 'enviada' | 'fallida' | 'recibida';
   gestante: {
     nombres: string;
     apellidos: string;
