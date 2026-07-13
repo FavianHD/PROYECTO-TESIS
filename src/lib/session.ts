@@ -39,6 +39,7 @@ export function getNormalizedRole(session: AppSession | null): string {
   if (role.includes('admin')) return 'administrador';
   if (role.includes('enfer')) return 'enfermera';
   if (role.includes('recep')) return 'recepcionista';
+  if (role.includes('medico')) return 'medico';
   if (role.includes('obst')) return 'obstetra';
   return role;
 }
@@ -57,6 +58,7 @@ export function getRoleLabel(session: AppSession | null): string {
   if (normalized === 'administrador') return 'Administrador';
   if (normalized === 'enfermera') return 'Enfermería';
   if (normalized === 'recepcionista') return 'Recepcionista';
+  if (normalized === 'medico') return 'Médico';
   if (normalized === 'obstetra') return 'Obstetra';
   if (!normalized) return 'Personal de salud';
   return capitalize(normalized);

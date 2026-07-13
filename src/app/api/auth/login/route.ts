@@ -3,6 +3,16 @@ import prisma from '@/lib/prisma';
 import bcrypt from 'bcryptjs';
 import { signWebToken } from '@/lib/jwt-web';
 
+function specialtyFromRoleName(roleName: string): string {
+  const normalized = String(roleName || '').toLowerCase();
+  if (normalized === 'medico_general' || normalized === 'medico') return 'Medicina general';
+  if (normalized === 'obstetra') return 'Obstetricia';
+  if (normalized === 'enfermera') return 'Enfermería';
+  if (normalized === 'recepcionista') return 'Recepción';
+  if (normalized === 'administrador') return 'Administración';
+  return normalized || 'General';
+}
+
 export async function POST(req: NextRequest) {
   try {
     const { username, password } = await req.json();
@@ -28,6 +38,9 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Contraseña incorrecta' }, { status: 401 });
     }
 
+    const roleName = usuario.rol?.nombreRol || '';
+    const specialty = specialtyFromRoleName(roleName);
+
     const userSafe = {
       id: String(usuario.idUsuario),
       nombres: usuario.nombres,
@@ -36,12 +49,12 @@ export async function POST(req: NextRequest) {
       email: usuario.correo,
       telefono: usuario.telefono || '',
       fechaNacimiento: '',
-      area: usuario.rol?.nombreRol || '',
+      area: specialty,
       numeroColegatura: '',
       direccion: '',
       fotoPerfil: usuario.fotoPerfil || '',
-      especialidad: usuario.rol?.nombreRol || '',
-      rol: usuario.rol?.nombreRol || '',
+      especialidad: specialty,
+      rol: roleName,
       estado: usuario.estado,
     };
 

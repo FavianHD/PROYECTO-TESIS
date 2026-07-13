@@ -2,6 +2,16 @@ import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import bcrypt from 'bcryptjs';
 
+function specialtyFromRoleName(roleName: string): string {
+  const normalized = String(roleName || '').toLowerCase();
+  if (normalized === 'medico_general' || normalized === 'medico') return 'Medicina general';
+  if (normalized === 'obstetra') return 'Obstetricia';
+  if (normalized === 'enfermera') return 'Enfermería';
+  if (normalized === 'recepcionista') return 'Recepción';
+  if (normalized === 'administrador') return 'Administración';
+  return normalized || 'General';
+}
+
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
@@ -44,7 +54,9 @@ export async function POST(req: NextRequest) {
     }
 
     let nombreRolSet = 'obstetra';
-    if (areaLower.includes('enfer')) nombreRolSet = 'enfermera';
+    if (areaLower.includes('medicina') || areaLower.includes('medico')) nombreRolSet = 'medico_general';
+    else if (areaLower.includes('obst')) nombreRolSet = 'obstetra';
+    else if (areaLower.includes('enfer')) nombreRolSet = 'enfermera';
     else if (areaLower.includes('recep')) nombreRolSet = 'recepcionista';
 
     if (isBootstrapAdmin) nombreRolSet = 'administrador';
@@ -94,11 +106,11 @@ export async function POST(req: NextRequest) {
         email: usuario.correo,
         telefono: usuario.telefono || '',
         fechaNacimiento: '',
-        area: usuario.rol?.nombreRol || '',
+        area: specialtyFromRoleName(usuario.rol?.nombreRol || ''),
         numeroColegatura: '',
         direccion: '',
         fotoPerfil: usuario.fotoPerfil || '',
-        especialidad: usuario.rol?.nombreRol || '',
+        especialidad: specialtyFromRoleName(usuario.rol?.nombreRol || ''),
         rol: usuario.rol?.nombreRol || '',
       },
       { status: 201 }
