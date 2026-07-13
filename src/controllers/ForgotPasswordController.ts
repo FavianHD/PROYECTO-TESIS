@@ -15,13 +15,34 @@ export class ForgotPasswordController {
       };
     }
 
-    // Placeholder - en producción, llamarías a una API
-    console.log('Enviando enlace de recuperación a:', data.dniOrEmail);
+    try {
+      const response = await fetch('/api/auth/password/request-reset', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ dniOrEmail: data.dniOrEmail.trim() }),
+      });
 
-    return {
-      success: true,
-      message:
-        'Se ha enviado un enlace de recuperación a tu correo electrónico o teléfono registrado.',
-    };
+      const payload = await response.json();
+      if (!response.ok) {
+        return {
+          success: false,
+          message: payload?.error || 'No se pudo procesar la solicitud de recuperación',
+        };
+      }
+
+      return {
+        success: true,
+        message:
+          payload?.message ||
+          'Si el usuario existe y tiene correo válido, enviaremos un enlace de recuperación.',
+      };
+    } catch {
+      return {
+        success: false,
+        message: 'Error de conexión con el servidor',
+      };
+    }
   }
 }
