@@ -1,9 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { requireAdminAccess } from '@/server/authz';
 
 // PATCH /api/admin/roles/[id]
 export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
   try {
+    const auth = requireAdminAccess(req);
+    if (!auth.ok) return auth.response;
+
     const idRol = Number(params.id);
     if (!Number.isFinite(idRol)) {
       return NextResponse.json({ error: 'ID inválido' }, { status: 400 });
@@ -24,8 +28,9 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
         accion: 'actualizar',
         entidad: 'rol',
         entidadId: String(idRol),
-        actorNombre: 'Administrador',
-        actorRol: 'administrador',
+        actorId: auth.payload.sub,
+        actorNombre: `${auth.payload.nombres} ${auth.payload.apellidos}`.trim(),
+        actorRol: auth.payload.rol || 'administrador',
         detalle: `Rol actualizado: ${updated.nombreRol}`,
       },
     });
@@ -40,6 +45,9 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
 // DELETE /api/admin/roles/[id]
 export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
   try {
+    const auth = requireAdminAccess(_req);
+    if (!auth.ok) return auth.response;
+
     const idRol = Number(params.id);
     if (!Number.isFinite(idRol)) {
       return NextResponse.json({ error: 'ID inválido' }, { status: 400 });
@@ -61,8 +69,9 @@ export async function DELETE(_req: NextRequest, { params }: { params: { id: stri
         accion: 'eliminar',
         entidad: 'rol',
         entidadId: String(idRol),
-        actorNombre: 'Administrador',
-        actorRol: 'administrador',
+        actorId: auth.payload.sub,
+        actorNombre: `${auth.payload.nombres} ${auth.payload.apellidos}`.trim(),
+        actorRol: auth.payload.rol || 'administrador',
         detalle: 'Eliminación de rol',
       },
     });

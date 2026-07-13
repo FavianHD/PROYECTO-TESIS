@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Sidebar from '@/views/components/Sidebar';
-import { getSession, isAdminSession } from '@/lib/session';
+import { getAuthHeader, getSession, isAdminSession } from '@/lib/session';
 import { useToast } from '@/hooks/useToast';
 import ToastContainer from '@/components/ToastContainer';
 
@@ -30,7 +30,12 @@ export default function RolesPage() {
   }, []);
 
   const cargarRoles = async () => {
-    const response = await fetch('/api/admin/roles');
+    const session = getSession();
+    const response = await fetch('/api/admin/roles', {
+      headers: {
+        ...getAuthHeader(session),
+      },
+    });
     const payload = await response.json();
     if (!response.ok) throw new Error(payload?.error || 'No se pudieron cargar los roles');
     setRoles(payload);
@@ -55,7 +60,10 @@ export default function RolesPage() {
 
     const response = await fetch('/api/admin/roles', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...getAuthHeader(getSession()),
+      },
       body: JSON.stringify({ nombreRol, descripcion }),
     });
 
@@ -72,7 +80,12 @@ export default function RolesPage() {
 
   const eliminarRol = async (id: number) => {
     if (!confirm('¿Desea eliminar este rol?')) return;
-    const response = await fetch(`/api/admin/roles/${id}`, { method: 'DELETE' });
+    const response = await fetch(`/api/admin/roles/${id}`, {
+      method: 'DELETE',
+      headers: {
+        ...getAuthHeader(getSession()),
+      },
+    });
     const payload = await response.json();
     if (!response.ok) {
       showToast(payload?.error || 'No se pudo eliminar el rol', 'error');

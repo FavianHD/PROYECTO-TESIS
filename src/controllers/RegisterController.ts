@@ -71,8 +71,9 @@ export class RegisterController {
 
   static getAreas(): string[] {
     return [
-      'Administrador',
       'Medicina general',
+      'Enfermería',
+      'Recepcionista',
       'Obstetra',
     ];
   }

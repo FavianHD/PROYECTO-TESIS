@@ -5,7 +5,7 @@ import Sidebar from '@/views/components/Sidebar';
 import UserTable from '@/views/components/UserTable';
 import { UserManagementController } from '@/controllers/UserManagementController';
 import { AppUser, UserFilters, UserRole } from '@/models/AppUser';
-import { getSession, isAdminSession } from '@/lib/session';
+import { getAuthHeader, getSession, isAdminSession } from '@/lib/session';
 import { useToast } from '@/hooks/useToast';
 import ToastContainer from '@/components/ToastContainer';
 
@@ -53,7 +53,11 @@ export default function UsersManagementPage() {
     const cargarAuditoria = async () => {
       if (activeTab !== 'audit') return;
       try {
-        const response = await fetch('/api/admin/auditoria');
+        const response = await fetch('/api/admin/auditoria', {
+          headers: {
+            ...getAuthHeader(getSession()),
+          },
+        });
         const payload = await response.json();
         if (!response.ok) throw new Error(payload?.error || 'No se pudo cargar auditoría');
         setAuditLogs(payload);

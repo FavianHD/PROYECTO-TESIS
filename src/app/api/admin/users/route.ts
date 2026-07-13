@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import bcrypt from 'bcryptjs';
+import { isSuperAdminPayload, requireAdminAccess } from '@/server/authz';
 
 type UiRole = 'Administrador' | 'Médico' | 'Enfermería' | 'Recepcionista';
 
@@ -32,8 +33,11 @@ async function ensureRole(role: UiRole): Promise<number> {
 }
 
 // GET /api/admin/users
-export async function GET() {
+export async function GET(req: NextRequest) {
   try {
+    const auth = requireAdminAccess(req);
+    if (!auth.ok) return auth.response;
+
     const users = await prisma.usuarioSistema.findMany({
       include: { rol: true },
       orderBy: { fechaRegistro: 'desc' },
@@ -60,6 +64,9 @@ export async function GET() {
 // POST /api/admin/users
 export async function POST(req: NextRequest) {
   try {
+    const auth = requireAdminAccess(req);
+    if (!auth.ok) return auth.response;
+
     const body = await req.json();
     const { fullName, email, role, status, password } = body;
 
@@ -73,6 +80,15 @@ export async function POST(req: NextRequest) {
 
     if (!rawPassword) {
       return NextResponse.json({ error: 'La contraseña debe tener al menos 6 caracteres' }, { status: 400 });
+    }
+
+    const requestedRole = String(role || '').trim();
+    const isCreatingAdmin = requestedRole === 'Administrador';
+    if (isCreatingAdmin && !isSuperAdminPayload(auth.payload)) {
+      return NextResponse.json(
+        { error: 'Solo el superadmin puede crear usuarios con rol Administrador' },
+        { status: 403 }
+      );
     }
 
     const roleId = await ensureRole(role as UiRole);
@@ -109,8 +125,9 @@ export async function POST(req: NextRequest) {
         accion: 'crear',
         entidad: 'usuario',
         entidadId: String(created.idUsuario),
-        actorNombre: 'Administrador',
-        actorRol: 'administrador',
+        actorId: auth.payload.sub,
+        actorNombre: `${auth.payload.nombres} ${auth.payload.apellidos}`.trim(),
+        actorRol: auth.payload.rol || 'administrador',
         detalle: `Usuario creado: ${created.correo}`,
       },
     });

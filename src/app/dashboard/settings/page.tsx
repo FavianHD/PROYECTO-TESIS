@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Navbar from '@/views/components/Navbar';
 import Sidebar from '@/views/components/Sidebar';
-import { getSession, getDisplayName, getRoleLabel, getProfilePhoto } from '@/lib/session';
+import { getAuthHeader, getSession, getDisplayName, getRoleLabel, getProfilePhoto, isAdminSession } from '@/lib/session';
 
 type AppSettings = {
   emailNotifications: boolean;
@@ -19,6 +19,33 @@ type ContactoForm = {
   nombreEstablecimiento: string;
   telefono: string;
 };
+
+type PasswordStrength = {
+  score: number;
+  label: string;
+  color: string;
+  widthClass: string;
+};
+
+function calculatePasswordStrength(password: string): PasswordStrength {
+  const value = String(password || '');
+  let score = 0;
+  if (value.length >= 8) score++;
+  if (/[A-Z]/.test(value)) score++;
+  if (/\d/.test(value)) score++;
+  if (/[^A-Za-z0-9]/.test(value)) score++;
+
+  if (score <= 1) {
+    return { score, label: 'Debil', color: 'bg-red-500', widthClass: 'w-1/4' };
+  }
+  if (score <= 2) {
+    return { score, label: 'Media', color: 'bg-yellow-500', widthClass: 'w-2/4' };
+  }
+  if (score === 3) {
+    return { score, label: 'Fuerte', color: 'bg-green-500', widthClass: 'w-3/4' };
+  }
+  return { score, label: 'Muy fuerte', color: 'bg-emerald-600', widthClass: 'w-full' };
+}
 
 const STORAGE_KEY = 'appSettings';
 
@@ -113,6 +140,25 @@ export default function SettingsPage() {
   const [contactoSaving, setContactoSaving] = useState(false);
   const [contactoMessage, setContactoMessage] = useState('');
   const [contactoMessageType, setContactoMessageType] = useState<'success' | 'error'>('success');
+  const [canResetPasswords, setCanResetPasswords] = useState(false);
+  const [passwordForm, setPasswordForm] = useState({
+    currentPassword: '',
+    newPassword: '',
+    confirmPassword: '',
+  });
+  const [passwordSaving, setPasswordSaving] = useState(false);
+  const [passwordMessage, setPasswordMessage] = useState('');
+  const [passwordMessageType, setPasswordMessageType] = useState<'success' | 'error'>('success');
+  const [resetForm, setResetForm] = useState({
+    dni: '',
+    newPassword: '',
+    confirmPassword: '',
+  });
+  const [resetSaving, setResetSaving] = useState(false);
+  const [resetMessage, setResetMessage] = useState('');
+  const [resetMessageType, setResetMessageType] = useState<'success' | 'error'>('success');
+  const changePasswordStrength = calculatePasswordStrength(passwordForm.newPassword);
+  const resetPasswordStrength = calculatePasswordStrength(resetForm.newPassword);
 
   useEffect(() => {
     try {
@@ -125,6 +171,7 @@ export default function SettingsPage() {
     setUserName(getDisplayName(session));
     setUserRole(getRoleLabel(session));
     setUserPhoto(getProfilePhoto(session));
+    setCanResetPasswords(isAdminSession(session));
 
     const loadContacto = async () => {
       setContactoLoading(true);
@@ -213,6 +260,100 @@ export default function SettingsPage() {
       setContactoMessageType('error');
     } finally {
       setContactoSaving(false);
+    }
+  };
+
+  const handleChangePassword = async () => {
+    setPasswordMessage('');
+
+    if (!passwordForm.currentPassword || !passwordForm.newPassword || !passwordForm.confirmPassword) {
+      setPasswordMessage('Completa todos los campos para cambiar la contraseña.');
+      setPasswordMessageType('error');
+      return;
+    }
+
+    if (passwordForm.newPassword !== passwordForm.confirmPassword) {
+      setPasswordMessage('La confirmación no coincide con la nueva contraseña.');
+      setPasswordMessageType('error');
+      return;
+    }
+
+    setPasswordSaving(true);
+    try {
+      const session = getSession();
+      const response = await fetch('/api/auth/password', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...getAuthHeader(session),
+        },
+        body: JSON.stringify({
+          mode: 'change',
+          currentPassword: passwordForm.currentPassword,
+          newPassword: passwordForm.newPassword,
+        }),
+      });
+
+      const payload = await response.json();
+      if (!response.ok) {
+        throw new Error(payload?.error || 'No se pudo cambiar la contraseña');
+      }
+
+      setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
+      setPasswordMessage(payload?.message || 'Contraseña actualizada correctamente.');
+      setPasswordMessageType('success');
+    } catch (error) {
+      setPasswordMessage(error instanceof Error ? error.message : 'No se pudo cambiar la contraseña');
+      setPasswordMessageType('error');
+    } finally {
+      setPasswordSaving(false);
+    }
+  };
+
+  const handleResetPassword = async () => {
+    setResetMessage('');
+
+    if (!resetForm.dni.trim() || !resetForm.newPassword || !resetForm.confirmPassword) {
+      setResetMessage('Completa DNI y nueva contraseña para restablecer.');
+      setResetMessageType('error');
+      return;
+    }
+
+    if (resetForm.newPassword !== resetForm.confirmPassword) {
+      setResetMessage('La confirmación no coincide con la nueva contraseña.');
+      setResetMessageType('error');
+      return;
+    }
+
+    setResetSaving(true);
+    try {
+      const session = getSession();
+      const response = await fetch('/api/auth/password', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...getAuthHeader(session),
+        },
+        body: JSON.stringify({
+          mode: 'reset',
+          targetDni: resetForm.dni.trim(),
+          newPassword: resetForm.newPassword,
+        }),
+      });
+
+      const payload = await response.json();
+      if (!response.ok) {
+        throw new Error(payload?.error || 'No se pudo restablecer la contraseña');
+      }
+
+      setResetForm({ dni: '', newPassword: '', confirmPassword: '' });
+      setResetMessage(payload?.message || 'Contraseña restablecida correctamente.');
+      setResetMessageType('success');
+    } catch (error) {
+      setResetMessage(error instanceof Error ? error.message : 'No se pudo restablecer la contraseña');
+      setResetMessageType('error');
+    } finally {
+      setResetSaving(false);
     }
   };
 
@@ -459,6 +600,153 @@ export default function SettingsPage() {
                       {contactoSaving ? 'Guardando...' : 'Guardar Contacto'}
                     </button>
                   </div>
+                </div>
+              </div>
+
+              {/* ── SECCIÓN: Seguridad y contraseñas ── */}
+              <div className="rounded-2xl border border-gray-200 bg-white shadow-sm">
+                <div className="border-b border-gray-100 px-6 py-4">
+                  <SectionHeader
+                    icon={
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+                        <path fillRule="evenodd" d="M10 1a4 4 0 00-4 4v2H5a2 2 0 00-2 2v7a2 2 0 002 2h10a2 2 0 002-2V9a2 2 0 00-2-2h-1V5a4 4 0 00-4-4zm-2 6V5a2 2 0 114 0v2H8z" clipRule="evenodd" />
+                      </svg>
+                    }
+                    title="Seguridad"
+                    subtitle="Cambia tu contraseña y restablece credenciales de usuarios"
+                  />
+                </div>
+
+                <div className="space-y-6 px-6 py-5">
+                  <div className="rounded-xl border border-gray-200 p-4">
+                    <h3 className="text-sm font-semibold text-gray-900">Cambiar mi contraseña</h3>
+                    <p className="mt-1 text-xs text-gray-500">Usa tu contraseña actual para definir una nueva.</p>
+
+                    {passwordMessage && (
+                      <div className={`mt-3 rounded-lg px-3 py-2 text-sm ${
+                        passwordMessageType === 'success'
+                          ? 'border border-green-200 bg-green-50 text-green-700'
+                          : 'border border-red-200 bg-red-50 text-red-700'
+                      }`}>
+                        {passwordMessage}
+                      </div>
+                    )}
+
+                    <div className="mt-4 grid gap-3 md:grid-cols-3">
+                      <input
+                        type="password"
+                        value={passwordForm.currentPassword}
+                        onChange={(e) => setPasswordForm((prev) => ({ ...prev, currentPassword: e.target.value }))}
+                        className="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm text-gray-700 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                        placeholder="Contraseña actual"
+                      />
+                      <input
+                        type="password"
+                        value={passwordForm.newPassword}
+                        onChange={(e) => setPasswordForm((prev) => ({ ...prev, newPassword: e.target.value }))}
+                        className="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm text-gray-700 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                        placeholder="Nueva contraseña"
+                      />
+                      <input
+                        type="password"
+                        value={passwordForm.confirmPassword}
+                        onChange={(e) => setPasswordForm((prev) => ({ ...prev, confirmPassword: e.target.value }))}
+                        className="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm text-gray-700 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                        placeholder="Confirmar contraseña"
+                      />
+                    </div>
+
+                    {passwordForm.newPassword && (
+                      <div className="mt-3">
+                        <div className="mb-1 flex items-center justify-between">
+                          <p className="text-xs font-medium text-gray-600">Fortaleza de contraseña</p>
+                          <p className="text-xs font-semibold text-gray-700">{changePasswordStrength.label}</p>
+                        </div>
+                        <div className="h-2 w-full rounded-full bg-gray-200">
+                          <div
+                            className={`h-2 rounded-full transition-all ${changePasswordStrength.color} ${changePasswordStrength.widthClass}`}
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="mt-3 flex justify-end">
+                      <button
+                        type="button"
+                        onClick={handleChangePassword}
+                        disabled={passwordSaving}
+                        className="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-60"
+                      >
+                        {passwordSaving ? 'Actualizando...' : 'Actualizar contraseña'}
+                      </button>
+                    </div>
+                  </div>
+
+                  {canResetPasswords && (
+                    <div className="rounded-xl border border-amber-200 bg-amber-50/40 p-4">
+                      <h3 className="text-sm font-semibold text-gray-900">Restablecer contraseña de usuario</h3>
+                      <p className="mt-1 text-xs text-gray-600">Disponible para administradores. Ingresa el DNI del usuario y define una nueva contraseña temporal.</p>
+
+                      {resetMessage && (
+                        <div className={`mt-3 rounded-lg px-3 py-2 text-sm ${
+                          resetMessageType === 'success'
+                            ? 'border border-green-200 bg-green-50 text-green-700'
+                            : 'border border-red-200 bg-red-50 text-red-700'
+                        }`}>
+                          {resetMessage}
+                        </div>
+                      )}
+
+                      <div className="mt-4 grid gap-3 md:grid-cols-3">
+                        <input
+                          type="text"
+                          value={resetForm.dni}
+                          onChange={(e) => setResetForm((prev) => ({ ...prev, dni: e.target.value }))}
+                          className="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm text-gray-700 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                          placeholder="DNI del usuario"
+                        />
+                        <input
+                          type="password"
+                          value={resetForm.newPassword}
+                          onChange={(e) => setResetForm((prev) => ({ ...prev, newPassword: e.target.value }))}
+                          className="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm text-gray-700 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                          placeholder="Nueva contraseña temporal"
+                        />
+                        <input
+                          type="password"
+                          value={resetForm.confirmPassword}
+                          onChange={(e) => setResetForm((prev) => ({ ...prev, confirmPassword: e.target.value }))}
+                          className="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm text-gray-700 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                          placeholder="Confirmar contraseña"
+                        />
+                      </div>
+
+                      {resetForm.newPassword && (
+                        <div className="mt-3">
+                          <div className="mb-1 flex items-center justify-between">
+                            <p className="text-xs font-medium text-gray-600">Fortaleza de contraseña temporal</p>
+                            <p className="text-xs font-semibold text-gray-700">{resetPasswordStrength.label}</p>
+                          </div>
+                          <div className="h-2 w-full rounded-full bg-gray-200">
+                            <div
+                              className={`h-2 rounded-full transition-all ${resetPasswordStrength.color} ${resetPasswordStrength.widthClass}`}
+                            />
+                          </div>
+                        </div>
+                      )}
+
+                      <div className="mt-3 flex justify-end">
+                        <button
+                          type="button"
+                          onClick={handleResetPassword}
+                          disabled={resetSaving}
+                          className="rounded-xl bg-amber-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-amber-700 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2 disabled:opacity-60"
+                        >
+                          {resetSaving ? 'Restableciendo...' : 'Restablecer contraseña'}
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
 

@@ -29,16 +29,25 @@ export async function POST(req: NextRequest) {
 
     const hashed = await bcrypt.hash(password, 10);
 
-    // Determinar el rol según el área seleccionada
+    // Determinar el rol según el área seleccionada.
+    // Seguridad: el registro público no permite crear administradores,
+    // excepto durante el bootstrap del primer usuario del sistema.
     const areaLower = (area || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const countUsers = await prisma.usuarioSistema.count();
+    const isBootstrapAdmin = countUsers === 0;
+
+    if (!isBootstrapAdmin && areaLower.includes('admin')) {
+      return NextResponse.json(
+        { error: 'No está permitido registrar usuarios con rol administrador desde este formulario' },
+        { status: 403 }
+      );
+    }
+
     let nombreRolSet = 'obstetra';
-    if (areaLower.includes('admin')) nombreRolSet = 'administrador';
-    else if (areaLower.includes('enfer')) nombreRolSet = 'enfermera';
+    if (areaLower.includes('enfer')) nombreRolSet = 'enfermera';
     else if (areaLower.includes('recep')) nombreRolSet = 'recepcionista';
 
-    // Si es el primer usuario del sistema, asignarle automáticamente el rol administrador
-    const countUsers = await prisma.usuarioSistema.count();
-    if (countUsers === 0) nombreRolSet = 'administrador';
+    if (isBootstrapAdmin) nombreRolSet = 'administrador';
 
     let rol = await prisma.rolSistema.findFirst({ where: { nombreRol: nombreRolSet } });
     if (!rol) {

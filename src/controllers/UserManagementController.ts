@@ -1,8 +1,14 @@
 import { AppUser, UserRole, UserStatus, UserFilters } from '../models/AppUser';
+import { getAuthHeader, getSession } from '@/lib/session';
 
 export class UserManagementController {
   static async getUsers(): Promise<AppUser[]> {
-    const response = await fetch('/api/admin/users');
+    const session = getSession();
+    const response = await fetch('/api/admin/users', {
+      headers: {
+        ...getAuthHeader(session),
+      },
+    });
     const payload = await response.json();
     if (!response.ok) {
       throw new Error(payload?.error || 'No se pudieron cargar los usuarios');
@@ -33,9 +39,13 @@ export class UserManagementController {
     if (!current) return { success: false, message: 'Usuario no encontrado' };
 
     const nextStatus: UserStatus = current.status === 'Active' ? 'Inactive' : 'Active';
+    const session = getSession();
     const response = await fetch(`/api/admin/users/${userId}`, {
       method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...getAuthHeader(session),
+      },
       body: JSON.stringify({ status: nextStatus }),
     });
     if (!response.ok) {
@@ -46,7 +56,13 @@ export class UserManagementController {
   }
 
   static async deleteUser(userId: string): Promise<{ success: boolean; message: string }> {
-    const response = await fetch(`/api/admin/users/${userId}`, { method: 'DELETE' });
+    const session = getSession();
+    const response = await fetch(`/api/admin/users/${userId}`, {
+      method: 'DELETE',
+      headers: {
+        ...getAuthHeader(session),
+      },
+    });
     if (!response.ok) {
       const payload = await response.json();
       return { success: false, message: payload?.error || 'No se pudo eliminar el usuario' };
@@ -68,9 +84,13 @@ export class UserManagementController {
       return { success: false, message: 'La contraseña debe tener al menos 6 caracteres' };
     }
 
+    const session = getSession();
     const response = await fetch('/api/admin/users', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...getAuthHeader(session),
+      },
       body: JSON.stringify(data),
     });
     if (!response.ok) {
@@ -81,9 +101,13 @@ export class UserManagementController {
   }
 
   static async updateUser(userId: string, data: Partial<AppUser>): Promise<{ success: boolean; message: string }> {
+    const session = getSession();
     const response = await fetch(`/api/admin/users/${userId}`, {
       method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...getAuthHeader(session),
+      },
       body: JSON.stringify(data),
     });
     if (!response.ok) {

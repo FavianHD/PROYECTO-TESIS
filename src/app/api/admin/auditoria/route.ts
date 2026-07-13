@@ -1,9 +1,13 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { requireAdminAccess } from '@/server/authz';
 
 // GET /api/admin/auditoria
-export async function GET() {
+export async function GET(req: NextRequest) {
   try {
+    const auth = requireAdminAccess(req);
+    if (!auth.ok) return auth.response;
+
     const logs = await prisma.auditoriaSistema.findMany({
       orderBy: { createdAt: 'desc' },
       take: 100,
